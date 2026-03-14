@@ -17,7 +17,7 @@ R Key: To restart the game after a Game Over.
 
 ## Prerequisites
 To compile and run this game, you must have the following installed on your machine:
-1. A C compiler like CodeBlocks.
+1. A IDE (inegrated development environment) like CodeBlocks.
 2. The [Raylib library](https://www.raylib.com/).
 
 
