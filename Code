@@ -1,0 +1,151 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include "raylib.h"
+
+// Maximum number of enemies
+#define MAX_ENEMIES 100
+
+// A simple structure to keep track of each enemy
+typedef struct {
+    float x;
+    float y;
+    bool active;
+} Enemy;
+
+int main() {
+    InitWindow(800, 600, "Pac-Man Survival");
+    SetTargetFPS(60);
+
+    //Game variables
+    int score = 0;
+    float timer = 10.0f; 
+    bool gameOver = false;
+
+    // Player variables
+    float pacX = 300;
+    float pacY = 200;
+    float speed = 5.0f;
+
+    // Enemy Array setup
+    Enemy enemies[MAX_ENEMIES];
+    float enemySpeed = 3.0f;
+
+    // Initialize enemies
+    for (int i = 0; i < MAX_ENEMIES; i++) enemies[i].active = false;
+
+    // Activate the first enemy
+    enemies[0].active = true;
+    enemies[0].x = 500;
+    enemies[0].y = 400;
+    int activeEnemyCount = 1;
+
+    // Load players
+    Image image = LoadImage("Pac_face.png");
+    Texture2D pacTexture = LoadTextureFromImage(image);
+    UnloadImage(image);
+
+    Image trumpImg = LoadImage("enemy.png");
+    Texture2D enemyTexture = LoadTextureFromImage(trumpImg);
+    UnloadImage(trumpImg);
+
+    // Main loop
+    while (!WindowShouldClose()) {
+
+        // Run game logic
+        if (!gameOver) {
+
+            //  Player movement
+            if (IsKeyDown(KEY_RIGHT) && pacX < 800 - pacTexture.width) pacX += speed;
+            if (IsKeyDown(KEY_LEFT) && pacX > 0)  pacX -= speed;
+            if (IsKeyDown(KEY_DOWN) && pacY < 600 - pacTexture.height)  pacY += speed;
+            if (IsKeyDown(KEY_UP) && pacY > 0)    pacY -= speed;
+
+            // Timer
+            timer -= GetFrameTime(); // Subtract the time passed since last frame
+
+            if (timer <= 0) {
+                score++;
+                timer = 10.0f; // Reset timer
+
+                // Spawn new enemy
+                if (activeEnemyCount < MAX_ENEMIES) {
+                    enemies[activeEnemyCount].active = true;
+                    enemies[activeEnemyCount].x = GetRandomValue(0, 800); // Random spawn
+                    enemies[activeEnemyCount].y = GetRandomValue(0, 600);
+                    activeEnemyCount++;
+                }
+            }
+
+            // Enemy AI & collision
+
+            Rectangle pacRect = { pacX, pacY, (float)pacTexture.width, (float)pacTexture.height };
+
+            for (int i = 0; i < MAX_ENEMIES; i++) {
+                if (enemies[i].active) {
+                    // Chase logic
+                    if (enemies[i].x < pacX) enemies[i].x += enemySpeed;
+                    if (enemies[i].x > pacX) enemies[i].x -= enemySpeed;
+                    if (enemies[i].y < pacY) enemies[i].y += enemySpeed;
+                    if (enemies[i].y > pacY) enemies[i].y -= enemySpeed;
+
+                    // Collision
+                    Rectangle enemyRect = { enemies[i].x, enemies[i].y, (float)enemyTexture.width, (float)enemyTexture.height };
+
+                    if (CheckCollisionRecs(pacRect, enemyRect)) {
+                        gameOver = true;
+                    }
+                }
+            }
+        }
+
+        // Background
+        BeginDrawing();
+        ClearBackground(WHITE);
+
+        // title
+DrawText("RUN FORREST RUN", 200, 10, 40, RED);
+
+        if (!gameOver) {
+            // Draw Player
+            DrawTexture(pacTexture, (int)pacX, (int)pacY, WHITE);
+
+            // Draw Enemies
+            for (int i = 0; i < MAX_ENEMIES; i++) {
+                if (enemies[i].active) {
+                    DrawTexture(enemyTexture, (int)enemies[i].x, (int)enemies[i].y, WHITE);
+                }
+            }
+
+            // HUD
+            DrawText(TextFormat("Score: %i", score), 680, 20, 20, RED);
+            DrawText(TextFormat("Survive: %.1f", timer), 20, 560, 30, RED);
+        }
+        else {
+            // Game over screen
+            DrawText("GAME OVER", 200, 250, 80, RED);
+            DrawText("Press R to Restart", 280, 350, 20, DARKGRAY);
+
+            // Restart Logic
+            if (IsKeyPressed(KEY_R)) {
+                gameOver = false;
+                score = 0;
+                timer = 10.0f;
+                pacX = 300; pacY = 200;
+
+                // Reset enemies
+                for (int i = 0; i < MAX_ENEMIES; i++) enemies[i].active = false;
+                enemies[0].active = true;
+                enemies[0].x = 500; enemies[0].y = 400;
+                activeEnemyCount = 1;
+            }
+        }
+
+        EndDrawing();
+    }
+
+    // Cleanup
+    UnloadTexture(pacTexture);
+    UnloadTexture(enemyTexture);
+    CloseWindow();
+    return 0;
+}
